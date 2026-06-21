@@ -121,6 +121,9 @@ func InitDB() error {
 }
 
 func (t *Technician) Create() error {
+	if err := validateLevel(t.Level); err != nil {
+		return err
+	}
 	skillsStr := stringsJoin(t.Skills, ",")
 	result, err := db.Exec(`
 		INSERT INTO technicians (nickname, phone, skills, level, status)
@@ -172,6 +175,9 @@ func GetTechnicianByID(id int64) (*Technician, error) {
 }
 
 func (t *Technician) Update() error {
+	if err := validateLevel(t.Level); err != nil {
+		return err
+	}
 	skillsStr := stringsJoin(t.Skills, ",")
 	_, err := db.Exec(`
 		UPDATE technicians SET nickname=?, phone=?, skills=?, level=?, status=?
@@ -186,6 +192,9 @@ func DeleteTechnician(id int64) error {
 }
 
 func (s *Service) Create() error {
+	if err := validateServiceType(s.Type); err != nil {
+		return err
+	}
 	result, err := db.Exec(`
 		INSERT INTO services (name, type, duration, price)
 		VALUES (?, ?, ?, ?)
@@ -232,6 +241,9 @@ func GetServiceByID(id int64) (*Service, error) {
 }
 
 func (s *Service) Update() error {
+	if err := validateServiceType(s.Type); err != nil {
+		return err
+	}
 	_, err := db.Exec(`
 		UPDATE services SET name=?, type=?, duration=?, price=?
 		WHERE id=?
@@ -457,6 +469,35 @@ type ValidationError struct {
 
 func (e *ValidationError) Error() string {
 	return e.Message
+}
+
+var validLevels = map[string]bool{
+	"初级": true,
+	"中级": true,
+	"高级": true,
+	"资深": true,
+}
+
+var validServiceTypes = map[string]bool{
+	"推拿": true,
+	"足疗": true,
+	"颈肩": true,
+	"全身": true,
+	"头部": true,
+}
+
+func validateLevel(level string) error {
+	if !validLevels[level] {
+		return &ValidationError{Message: "无效的技师级别，可选值：初级、中级、高级、资深"}
+	}
+	return nil
+}
+
+func validateServiceType(serviceType string) error {
+	if !validServiceTypes[serviceType] {
+		return &ValidationError{Message: "无效的项目类型，可选值：推拿、足疗、颈肩、全身、头部"}
+	}
+	return nil
 }
 
 func stringsJoin(arr []string, sep string) string {
